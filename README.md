@@ -239,7 +239,7 @@ Building a dataset for another game? Come say hello on Discord.
 
 - **[Join Discord](https://chat.yeahben.com):** discuss the pipeline, the data model, and new games.<br>
 - **[CardCarp](https://cardcarp.com):** the web app built on these datasets.<br>
-- **[Support the project](https://patronage.yeahben.com):** help keep the datasets maintained.
+- **[Support the project](https://subscribe.cardcarp.com):** help keep the datasets maintained.
 
 <br>
 
