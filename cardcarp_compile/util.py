@@ -65,6 +65,21 @@ def folder_segment(index, name):
     return f"{prefix}-{slug}" if prefix else slug
 
 
+BLUEPRINT_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*-\d{3}$")
+
+
+def blueprint_bucket(blueprint_id):
+    # Blueprints sit flat, one file per id, split into one folder per first letter so no folder nears the ~1000 files that slow most file viewers.
+    # Ids are kebab-case, so the first character is a-z or a digit; every digit shares one '0-9' folder.
+    first = blueprint_id[:1]
+    return first if 'a' <= first <= 'z' else '0-9'
+
+
+def blueprint_dir(blueprint_id):
+    # Path stem for a blueprint, relative to data/blueprint.
+    return f"{blueprint_bucket(blueprint_id)}/{blueprint_id}"
+
+
 def card_dir(record):
     # Path stem for card.
     # Relative to data/card (and any tree mirroring it).

@@ -163,13 +163,13 @@ Beyond the fields a game adds itself, the build reads these:
 
 ## 🔑 How IDs Work
 
-IDs are never written by hand. Records refer to each other by readable names
+Apart from a blueprint's, which is its file name, IDs are never written by hand. Records refer to each other by readable names
 (`set: Base`, `collection: Neo`), and the build turns every name into a kebab-case id:
 
 | Record | Id built from | Example |
 | --- | --- | --- |
 | card | set + printed index | `base-058` |
-| core | name + `core` (the card id of its first printing) | `pikachu-base-058` |
+| blueprint | its file name: name + a three-digit counter in order of first appearance, in `data/blueprint/{first letter}/` | `pikachu-001` |
 | set, collection | name | `base` |
 | deck | group + name | `base-overgrowth` |
 | pack | group + name | `base-booster-pack` |

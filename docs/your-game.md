@@ -24,7 +24,7 @@ your-game/
 
 ## Write the data
 
-Write collections first, then sets, blueprints and cards, and formats, decks and packs last, since they refer to everything else. Each record is one file, and each reference is by name. Folders and filenames are for your own navigation; ids come from the records themselves.
+Write collections first, then sets, blueprints and cards, and formats, decks and packs last, since they refer to everything else. Each record is one file, and each reference is by name. Folders and filenames are for your own navigation; ids come from the records themselves. Blueprints are the exception: one flat folder per first letter, each file named by its id, `data/blueprint/p/pikachu-001.yml`.
 
 <sub>data/set/standard/01-base/01-base.yml</sub>
 

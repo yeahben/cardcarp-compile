@@ -52,7 +52,7 @@ It needs `avifenc` on your path (`brew install libavif`) and, for thumbnails, Pi
 
 ## cardcarp-split
 
-The inverse of `cardcarp-compile`. It rewrites `data/card`, `data/blueprint`, `data/set` and `data/collection` from `dist/`, in schema field order and in the folder layout the records imply. It's for a structural change across thousands of files, and for tidying formatting after one.
+The inverse of `cardcarp-compile`. It rewrites `data/card`, `data/blueprint`, `data/set` and `data/collection` from `dist/`, in schema field order and in the folder layout the records imply: blueprints flat under their first letter, the rest nested by type, collection and set. It's for a structural change across thousands of files, and for tidying formatting after one.
 
 It rewrites every file it owns, so run it on a clean working tree and read the diff before committing. It never touches `data/format`, `data/deck` or `data/pack`. Those are written by hand, with comments and long text that a round trip through JSON would flatten.
 

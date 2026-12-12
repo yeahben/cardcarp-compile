@@ -3,7 +3,7 @@ import os
 import shutil
 import sys
 
-from cardcarp_compile.util import folder_segment, to_kebab_case, save_yml, load_schema_order, order_by_schema
+from cardcarp_compile.util import blueprint_dir, folder_segment, to_kebab_case, save_yml, load_schema_order, order_by_schema
 
 # The only trees this script owns. data/format and data/deck are deliberately excluded.
 # Both are hand-authored, both carry comments and block scalars that a JSON round-trip would flatten.
@@ -107,11 +107,9 @@ def split_json_to_yml():
         save_yml(f"data/set/{set_path(set_id)}.yml", order_by_schema(entry, set_order))
     print(f"Finished sets. Total: {len(sets)}")
 
-    # An blueprint's `origin` is the card id of its earliest printing, so that card gives both the set it belongs in and the index its filename starts with.
+    # A blueprint's filename is its id, in a flat folder bucketed by first letter.
     for blueprint_id, record in blueprints.items():
-        origin = cards[record['origin']]
-        filename = f"{origin['card_index']}-{to_kebab_case(record['name'])}.yml"
-        save_yml(f"data/blueprint/{set_path(origin['set_id'])}/{filename}",
+        save_yml(f"data/blueprint/{blueprint_dir(blueprint_id)}.yml",
                  order_by_schema(dict(record), blueprint_order))
     print(f"Finished blueprints. Total: {len(blueprints)}")
 

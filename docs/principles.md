@@ -9,7 +9,7 @@ A dataset is its `data/` folder, one YAML file to a record. `dist/` is output: i
 <sub>data/card/standard/01-base/01-base/040-raticate.yml</sub>
 
 ```yaml
-blueprint: raticate-base-040
+blueprint: raticate-001
 
 index: '040'
 
@@ -29,6 +29,8 @@ Because the id is derived, a filename is free to be whatever helps an editor fin
 ## References are names
 
 A card says `set: Base`, not an id, and the build turns the name into one. An blueprint is the one exception, written as its id, because thousands of cards share a name and the name alone can't pick out one blueprint.
+
+A blueprint exists once however often it's reprinted, so its folder is flat and its filename is its id: `data/blueprint/p/pikachu-001.yml`. The id is the name and a three-digit counter over same-name blueprints in order of first appearance, so a folder of Pikachus reads as a timeline. Files are bucketed by first letter, `0-9` for a digit, so no folder nears the thousand files that slow most file viewers. The counter lives in the filename rather than being worked out, so adding a card never renumbers an existing id; the build warns when the numbers run against release order, and fails when the name part doesn't match the record or the folder doesn't match the first letter.
 
 Checking against the schema only ever sees one file, so on its own it can't tell whether that set exists. The reference check that follows looks across the whole dataset, and reports every reference that doesn't resolve.
 

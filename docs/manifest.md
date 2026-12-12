@@ -30,7 +30,7 @@ The archive: every card, deck and pack the game has, each keyed by its id. `@car
       "name": "Pikachu",
       "set_id": "base",
       "card_index": "058",
-      "blueprint_id": "pikachu-base-058",
+      "blueprint_id": "pikachu-001",
       "category": ["Pokémon"],
       "type": ["Lightning"],
       "hp": 40,

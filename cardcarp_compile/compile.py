@@ -16,7 +16,7 @@ COERCE_MAP = {
 
 MAX_REPORTED_PROBLEMS = 25
 
-from cardcarp_compile.util import to_kebab_case
+from cardcarp_compile.util import to_kebab_case, blueprint_bucket, BLUEPRINT_ID
 
 def hydrate_schema(data):
     if isinstance(data, dict):
@@ -85,7 +85,7 @@ def resolve_refs(record, refs):
 
 
 def load_entities(directory, schema_name, id_fn, refs=None):
-    # Walks nested folders: the path is navigation for editors, never the id.
+    # Walks nested folders. id_fn gets the record and its path: most records derive their id from their own properties and ignore the path.
     validator = get_validator(schema_name)
     records = {}
     origins = {}
@@ -101,7 +101,7 @@ def load_entities(directory, schema_name, id_fn, refs=None):
 
             path = os.path.join(root, filename)
             clean_data = validate_data(load_yml(path), validator, path)
-            record_id = id_fn(clean_data)
+            record_id = id_fn(clean_data, path)
 
             if not record_id:
                 print(f"Error in {path}:")
@@ -120,7 +120,7 @@ def load_entities(directory, schema_name, id_fn, refs=None):
     return records
 
 
-def by_name(record):
+def by_name(record, path):
     return to_kebab_case(record.get('name'))
 
 
@@ -128,10 +128,24 @@ def compile_base_jsons():
     print("Step 1: Validating and building base JSON files...")
     os.makedirs('dist', exist_ok=True)
 
-    # Each id is composed from the record's own properties, so the filename stays free to be what is easiest for an editor to find.
-    # Blueprint names repeat in the hundreds, so the id pairs name with the earliest-printing (held in 'origin')
-    def blueprint_id(record):
-        return to_kebab_case(f"{record.get('name')}-{record.get('origin')}")
+    # Most ids are composed from the record's own properties, so the filename stays free to be what is easiest for an editor to find.
+    # A blueprint is the exception: its filename is its id, '{name}-{NNN}', in a flat folder bucketed by first letter.
+    # NNN counts same-name blueprints in order of first appearance. It is a stored fact and not derived: deriving it would renumber existing ids whenever an earlier printing is added.
+    # check_references warns when the numbers run against release order.
+    def blueprint_id(record, path):
+        stem = os.path.splitext(os.path.basename(path))[0]
+        name = to_kebab_case(record.get('name'))
+        problems = []
+        if not BLUEPRINT_ID.match(stem) or stem[:-4] != name:
+            problems.append(f"filename '{stem}' should be '{name}-NNN'")
+        elif os.path.basename(os.path.dirname(path)) != blueprint_bucket(stem) or os.path.dirname(os.path.dirname(path)) != 'data/blueprint':
+            problems.append(f"belongs in data/blueprint/{blueprint_bucket(stem)}/")
+        if problems:
+            print(f"Error in {path}:")
+            for problem in problems:
+                print(f"  - {problem}")
+            sys.exit(1)
+        return stem
 
     mappings = [
         ('data/blueprint', 'dist/blueprint.json', 'blueprint', blueprint_id, None),
@@ -161,7 +175,7 @@ def compile_base_jsons():
 
     # Cards: id is the set plus the normalized printed index, which keeps
     # "030" and "030a" apart within a set.
-    def card_id(record):
+    def card_id(record, path):
         return to_kebab_case(f"{record.get('set')}-{record.get('index')}")
 
     cards = load_entities(
@@ -177,7 +191,7 @@ def compile_base_jsons():
     print(f"  Built dist/card.json ({len(cards)} cards)")
 
     # For decks 'group' is a free label: often the game's set, but it may be any grouping ('2013', 'raid'), so it is never checked against sets
-    def deck_id(record):
+    def deck_id(record, path):
         return to_kebab_case(f"{record.get('group')}-{record.get('name')}")
 
     decks = load_entities('data/deck', 'deck', deck_id, {'group': 'group_id'})
@@ -189,7 +203,7 @@ def compile_base_jsons():
     # A pack is a rule for drawing cards rather than a list of them: the sets it draws from and a slot
     # for each kind of card it holds. Its cards are picked when it is opened, so none are written here.
     # 'group' is a free label, as a deck's is.
-    def pack_id(record):
+    def pack_id(record, path):
         return to_kebab_case(f"{record.get('group')}-{record.get('name')}")
 
     packs = load_entities('data/pack', 'pack', pack_id, {'group': 'group_id'})
@@ -200,6 +214,22 @@ def compile_base_jsons():
     with open('dist/pack.json', 'w', encoding='utf-8') as f:
         json.dump(packs, f, indent=2, ensure_ascii=False)
     print(f"  Built dist/pack.json ({len(packs)} packs)")
+
+
+def warn_blueprint_order(blueprints, cards, sets):
+    # A blueprint's counter follows first appearance, but it is never renumbered, so a printing found later can land out of order. Worth knowing, not worth failing a build.
+    dated = {}
+    for blueprint_id, record in blueprints.items():
+        card = cards.get(record.get('origin'))
+        date = (sets.get(card.get('set_id')) or {}).get('date') if card else None
+        if date:
+            dated.setdefault(blueprint_id[:-4], []).append((blueprint_id, str(date)))
+
+    for name, members in dated.items():
+        members.sort()
+        for (earlier, earlier_date), (later, later_date) in zip(members, members[1:]):
+            if later_date < earlier_date:
+                print(f"  Warning: {later} ({later_date}) first appeared before {earlier} ({earlier_date})")
 
 
 def check_references(cards, blueprints, sets, collections, formats, decks, packs):
@@ -214,9 +244,11 @@ def check_references(cards, blueprints, sets, collections, formats, decks, packs
         check(f"card {card_id}", 'blueprint', record.get('blueprint_id'), blueprints, 'blueprint')
         check(f"card {card_id}", 'set', record.get('set_id'), sets, 'set')
 
-    # An blueprint's origin is the card id of its earliest printing, and split places the blueprint's file by that card.
+    # A blueprint's origin is the card id of its earliest printing.
     for blueprint_id, record in blueprints.items():
         check(f"blueprint {blueprint_id}", 'origin', record.get('origin'), cards, 'card')
+
+    warn_blueprint_order(blueprints, cards, sets)
 
     for set_id, record in sets.items():
         check(f"set {set_id}", 'collection', record.get('collection_id'), collections, 'collection')
